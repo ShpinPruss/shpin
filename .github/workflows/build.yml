@@ -1,0 +1,31 @@
+name: build-packages
+on:
+  workflow_dispatch:
+  push:
+    paths: ['pkgs/**', '.github/workflows/build.yml']
+jobs:
+  toolkit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost
+          sudo docker image prune -af || true
+          df -h /
+      - name: Build in clean Arch container
+        run: |
+          docker run --rm -v "$PWD":/work -w /work archlinux:base-devel bash -euxc '
+            pacman -Syu --noconfirm --needed git cmake ninja clang python pkgconf \
+              wayland wayland-protocols libglvnd libxkbcommon systemd-libs fontconfig \
+              freetype2 harfbuzz icu libpng libjpeg-turbo zlib expat libwebp libtiff libheif libjxl
+            useradd -m builder
+            echo "builder ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/builder
+            chown -R builder:builder /work
+            su builder -c "cd /work/pkgs/cutefish-toolkit && makepkg -sf --noconfirm"
+          '
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cutefish-toolkit
+          path: pkgs/cutefish-toolkit/*.pkg.tar.zst
