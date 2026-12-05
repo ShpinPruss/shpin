@@ -1,0 +1,29 @@
+pkgname=cutefish-icons
+_repo=icons
+pkgver=1.0
+pkgrel=1
+pkgdesc="Cutefish desktop component: cutefish-icons"
+arch=('x86_64')
+url="https://github.com/cutefishos/icons"
+license=('BSD-3-Clause')
+depends=(wayland libxkbcommon systemd-libs fontconfig freetype2 harfbuzz icu libpng
+         libjpeg-turbo zlib expat libwebp libtiff libheif libjxl libglvnd
+         cutefish-toolkit hicolor-icon-theme)
+makedepends=(git cmake ninja clang python pkgconf)
+options=('!lto' '!debug')
+source=("git+$url.git")
+b2sums=('SKIP')
+pkgver() { cd "$srcdir/$_repo"; printf "1.0.r%s.%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"; }
+prepare() { cd "$srcdir/$_repo"; true }
+build() {
+  cd "$srcdir/$_repo"
+  cmake -B build -S . -G Ninja -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+  cmake --build build
+}
+package() {
+  cd "$srcdir/$_repo"
+  DESTDIR="$pkgdir" cmake --install build
+  for f in LICENSE LICENSE.md COPYING; do
+    [ -f "$f" ] && install -Dm644 "$f" -t "$pkgdir/usr/share/licenses/$pkgname"
+  done
+}
