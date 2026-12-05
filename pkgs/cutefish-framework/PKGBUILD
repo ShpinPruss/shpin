@@ -13,8 +13,14 @@ makedepends=(git cmake ninja clang python pkgconf)
 options=('!lto' '!debug')
 source=("git+$url.git")
 b2sums=('SKIP')
-pkgver() { cd "$srcdir/$_repo"; printf "1.0.r%s.%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"; }
-prepare() { cd "$srcdir/$_repo"; scripts/fetch-pdfium.sh }
+pkgver() {
+  cd "$srcdir/$_repo"
+  printf "1.0.r%s.%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+prepare() {
+  cd "$srcdir/$_repo"
+  scripts/fetch-pdfium.sh
+}
 build() {
   cd "$srcdir/$_repo"
   cmake -B build -S . -G Ninja -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
@@ -24,6 +30,8 @@ package() {
   cd "$srcdir/$_repo"
   DESTDIR="$pkgdir" cmake --install build
   for f in LICENSE LICENSE.md COPYING; do
-    [ -f "$f" ] && install -Dm644 "$f" -t "$pkgdir/usr/share/licenses/$pkgname"
+    if [ -f "$f" ]; then
+      install -Dm644 "$f" -t "$pkgdir/usr/share/licenses/$pkgname"
+    fi
   done
 }
